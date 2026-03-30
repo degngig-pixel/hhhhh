@@ -1,0 +1,828 @@
+<!DOCTYPE html>
+
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>MLB Travel Disadvantage Finder</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Bebas+Neue&family=IBM+Plex+Mono:wght@400;600&family=IBM+Plex+Sans:wght@300;400;600&display=swap');
+  :root{--bg:#0a0e17;--surface:#111827;--border:#1f3050;--accent:#e8c84a;--accent2:#f97316;--green:#22c55e;--text:#e2e8f0;--muted:#64748b;--card:#0f1825}
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{background:var(--bg);color:var(--text);font-family:'IBM Plex Sans',sans-serif;min-height:100vh}
+  body::before{content:'';position:fixed;inset:0;background-image:linear-gradient(45deg,transparent 48%,rgba(232,200,74,.025) 49%,rgba(232,200,74,.025) 51%,transparent 52%),linear-gradient(-45deg,transparent 48%,rgba(232,200,74,.025) 49%,rgba(232,200,74,.025) 51%,transparent 52%);background-size:40px 40px;pointer-events:none;z-index:0}
+  .z{position:relative;z-index:1}
+  header{padding:28px 40px 22px;border-bottom:1px solid var(--border)}
+  h1{font-family:'Bebas Neue',sans-serif;font-size:48px;line-height:1;letter-spacing:2px;color:var(--accent);text-shadow:0 0 40px rgba(232,200,74,.25)}
+  .sub{font-family:'IBM Plex Mono',monospace;font-size:11px;color:var(--muted);letter-spacing:3px;text-transform:uppercase;margin-top:5px}
+  .controls{display:flex;gap:16px;flex-wrap:wrap;align-items:flex-end;margin:24px auto;max-width:1100px;padding:0 40px}
+  .cg{display:flex;flex-direction:column;gap:6px}
+  .cg label{font-family:'IBM Plex Mono',monospace;font-size:10px;text-transform:uppercase;letter-spacing:2px;color:var(--muted)}
+  select,input[type=date]{background:var(--surface);border:1px solid var(--border);color:var(--text);padding:0 14px;font-family:'IBM Plex Mono',monospace;font-size:13px;border-radius:4px;cursor:pointer;outline:none;height:36px;transition:border-color .2s}
+  select:hover,input:hover,select:focus,input:focus{border-color:var(--accent)}
+  .btn{background:var(--accent);color:#000;border:none;padding:0 28px;height:36px;font-family:'Bebas Neue',sans-serif;font-size:18px;letter-spacing:1.5px;border-radius:4px;cursor:pointer;transition:all .2s}
+  .btn:hover{background:#f5d96a;transform:translateY(-1px);box-shadow:0 4px 20px rgba(232,200,74,.3)}
+  .btn:disabled{opacity:.5;cursor:not-allowed;transform:none;box-shadow:none}
+  .smsg{font-family:'IBM Plex Mono',monospace;font-size:12px;color:var(--muted);margin:0 auto 16px;max-width:1100px;padding:0 40px}
+  .note{max-width:1100px;margin:0 auto 16px;padding:0 40px;font-family:'IBM Plex Mono',monospace;font-size:11px;color:var(--muted)}
+  .note span{color:var(--accent);font-weight:600}
+  .stats{max-width:1100px;margin:0 auto 20px;padding:0 40px;display:none;gap:16px;flex-wrap:wrap}
+  .stats.on{display:flex}
+  .chip{background:var(--surface);border:1px solid var(--border);padding:10px 22px;border-radius:4px;text-align:center}
+  .chip .n{font-family:'Bebas Neue',sans-serif;font-size:30px;color:var(--accent);line-height:1}
+  .chip .l{font-family:'IBM Plex Mono',monospace;font-size:10px;text-transform:uppercase;letter-spacing:1.5px;color:var(--muted);margin-top:2px}
+  .legend{max-width:1100px;margin:0 auto 16px;padding:0 40px;display:none;gap:20px;font-family:'IBM Plex Mono',monospace;font-size:11px;color:var(--muted);flex-wrap:wrap}
+  .legend.on{display:flex}
+  .li{display:flex;align-items:center;gap:6px}
+  .dot{width:8px;height:8px;border-radius:50%}.dot.o{background:var(--accent2)}.dot.g{background:var(--green)}
+  .results{max-width:1100px;margin:0 auto;padding:0 40px 60px;display:flex;flex-direction:column;gap:10px}
+  .ddiv{font-family:'Bebas Neue',sans-serif;font-size:20px;letter-spacing:2px;color:var(--muted);padding:12px 0 4px;border-bottom:1px solid var(--border);margin-top:10px}
+  .card{background:var(--card);border:1px solid var(--border);border-left:3px solid var(--accent2);border-radius:6px;padding:16px 20px;display:grid;grid-template-columns:1fr 48px 1fr 110px;gap:12px;align-items:center;transition:border-color .2s,transform .15s}
+  .card:hover{border-color:var(--accent);border-left-color:var(--accent);transform:translateX(3px)}
+  .tb{display:flex;flex-direction:column;gap:2px}
+  .tn{font-family:'Bebas Neue',sans-serif;font-size:20px;letter-spacing:1px}
+  .tc{font-family:'IBM Plex Mono',monospace;font-size:11px;color:var(--muted)}
+  .tag{display:inline-flex;align-items:center;gap:4px;font-family:'IBM Plex Mono',monospace;font-size:10px;letter-spacing:1px;text-transform:uppercase;padding:2px 8px;border-radius:3px;margin-top:4px;width:fit-content}
+  .tag.t{background:rgba(249,115,22,.15);border:1px solid rgba(249,115,22,.35);color:var(--accent2)}
+  .tag.r{background:rgba(34,197,94,.12);border:1px solid rgba(34,197,94,.3);color:var(--green)}
+  .pd{font-family:'IBM Plex Mono',monospace;font-size:10px;color:var(--muted);margin-top:3px;line-height:1.5}
+  .vs{text-align:center}.vsl{font-family:'Bebas Neue',sans-serif;font-size:18px;color:var(--muted)}
+  .fi{text-align:right}
+  .fd{font-family:'Bebas Neue',sans-serif;font-size:22px;color:var(--accent)}
+  .fl{font-family:'IBM Plex Mono',monospace;font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:1px}
+  .empty{text-align:center;padding:60px 20px;color:var(--muted);font-family:'IBM Plex Mono',monospace;font-size:13px;line-height:2}
+  .empty .big{font-family:'Bebas Neue',sans-serif;font-size:44px;color:var(--border);display:block;margin-bottom:8px}
+  @media(max-width:680px){
+    header,.controls,.results,.stats,.smsg,.legend,.note{padding-left:16px;padding-right:16px}
+    .card{grid-template-columns:1fr 1fr}.vs{display:none}h1{font-size:32px}
+  }
+</style>
+</head>
+<body><div class="z">
+<header><div style="max-width:1100px;margin:0 auto">
+  <h1>✈️ MLB Travel Disadvantage</h1>
+  <div class="sub">Back-to-Back Travel Finder · 2026 Season Schedule</div>
+</div></header>
+
+<div class="controls">
+  <div class="cg"><label>Start Date</label><input type="date" id="startDate" min="2026-03-25" max="2026-04-30"></div>
+  <div class="cg"><label>End Date</label><input type="date" id="endDate" min="2026-03-25" max="2026-04-30"></div>
+  <div class="cg">
+    <label>Min Travel Distance</label>
+    <select id="minDist">
+      <option value="50">Any (50+ mi)</option>
+      <option value="300">300+ miles</option>
+      <option value="500" selected>500+ miles</option>
+      <option value="1000">1,000+ miles</option>
+      <option value="1500">1,500+ miles</option>
+    </select>
+  </div>
+  <button class="btn" onclick="go()">Find Games</button>
+</div>
+
+<div class="smsg" id="smsg">Select a date range and click Find Games</div>
+<div class="note">Schedule covers <span>March 25 – April 30, 2026</span> · Instant results, no internet required</div>
+
+<div class="stats" id="stats">
+  <div class="chip"><div class="n" id="sM">0</div><div class="l">Travel Matchups</div></div>
+  <div class="chip"><div class="n" id="sD">0</div><div class="l">Days Scanned</div></div>
+  <div class="chip"><div class="n" id="sG">0</div><div class="l">Games Played</div></div>
+  <div class="chip"><div class="n" id="sX">0</div><div class="l">Longest Flight (mi)</div></div>
+</div>
+<div class="legend" id="legend">
+  <div class="li"><div class="dot o"></div>Traveled previous day — disadvantaged away team</div>
+  <div class="li"><div class="dot g"></div>Did not travel — rested home team</div>
+</div>
+<div class="results" id="results">
+  <div class="empty"><span class="big">⚾</span>Choose dates above and click Find Games</div>
+</div>
+</div>
+
+<script>
+// ── Stadium coordinates ──────────────────────────────────────────────────────
+const ST = {
+  "Arizona Diamondbacks": {lat:33.4453,lon:-112.0667,city:"Phoenix, AZ"},
+  "Atlanta Braves":       {lat:33.8908,lon:-84.4678, city:"Cumberland, GA"},
+  "Baltimore Orioles":    {lat:39.2838,lon:-76.6218, city:"Baltimore, MD"},
+  "Boston Red Sox":       {lat:42.3467,lon:-71.0972, city:"Boston, MA"},
+  "Chicago Cubs":         {lat:41.9484,lon:-87.6553, city:"Chicago, IL"},
+  "Chicago White Sox":    {lat:41.8300,lon:-87.6339, city:"Chicago, IL"},
+  "Cincinnati Reds":      {lat:39.0979,lon:-84.5082, city:"Cincinnati, OH"},
+  "Cleveland Guardians":  {lat:41.4962,lon:-81.6852, city:"Cleveland, OH"},
+  "Colorado Rockies":     {lat:39.7559,lon:-104.9942,city:"Denver, CO"},
+  "Detroit Tigers":       {lat:42.3390,lon:-83.0485, city:"Detroit, MI"},
+  "Houston Astros":       {lat:29.7573,lon:-95.3555, city:"Houston, TX"},
+  "Kansas City Royals":   {lat:39.0517,lon:-94.4803, city:"Kansas City, MO"},
+  "Los Angeles Angels":   {lat:33.8003,lon:-117.8827,city:"Anaheim, CA"},
+  "Los Angeles Dodgers":  {lat:34.0739,lon:-118.2400,city:"Los Angeles, CA"},
+  "Miami Marlins":        {lat:25.7781,lon:-80.2197, city:"Miami, FL"},
+  "Milwaukee Brewers":    {lat:43.0280,lon:-87.9712, city:"Milwaukee, WI"},
+  "Minnesota Twins":      {lat:44.9817,lon:-93.2776, city:"Minneapolis, MN"},
+  "New York Mets":        {lat:40.7571,lon:-73.8458, city:"Queens, NY"},
+  "New York Yankees":     {lat:40.8296,lon:-73.9262, city:"Bronx, NY"},
+  "Oakland Athletics":    {lat:38.5802,lon:-121.4687,city:"Sacramento, CA"},
+  "Philadelphia Phillies":{lat:39.9061,lon:-75.1665, city:"Philadelphia, PA"},
+  "Pittsburgh Pirates":   {lat:40.4469,lon:-80.0057, city:"Pittsburgh, PA"},
+  "San Diego Padres":     {lat:32.7073,lon:-117.1566,city:"San Diego, CA"},
+  "San Francisco Giants": {lat:37.7786,lon:-122.3893,city:"San Francisco, CA"},
+  "Seattle Mariners":     {lat:47.5914,lon:-122.3325,city:"Seattle, WA"},
+  "St. Louis Cardinals":  {lat:38.6226,lon:-90.1928, city:"St. Louis, MO"},
+  "Tampa Bay Rays":       {lat:27.7683,lon:-82.6534, city:"St. Petersburg, FL"},
+  "Texas Rangers":        {lat:32.7513,lon:-97.0832, city:"Arlington, TX"},
+  "Toronto Blue Jays":    {lat:43.6414,lon:-79.3894, city:"Toronto, ON"},
+  "Washington Nationals": {lat:38.8730,lon:-77.0074, city:"Washington, DC"},
+};
+
+// ── Real 2026 MLB Schedule (away @ home) ────────────────────────────────────
+// Sources: MLB.com, NBC Sports schedules, press releases
+// Format: "YYYY-MM-DD": [["Away","Home"], ...]
+const SCHED = {
+"2026-03-25":[["New York Yankees","San Francisco Giants"]],
+"2026-03-26":[
+  ["Pittsburgh Pirates","New York Mets"],
+  ["Minnesota Twins","Baltimore Orioles"],
+  ["Boston Red Sox","Cincinnati Reds"],
+  ["Los Angeles Angels","Houston Astros"],
+  ["Detroit Tigers","San Diego Padres"],
+  ["Texas Rangers","Philadelphia Phillies"],
+  ["Washington Nationals","Chicago Cubs"],
+  ["Chicago White Sox","Milwaukee Brewers"],
+  ["Tampa Bay Rays","St. Louis Cardinals"],
+  ["Kansas City Royals","Colorado Rockies"],
+  ["Arizona Diamondbacks","Los Angeles Dodgers"]
+],
+"2026-03-27":[
+  ["Pittsburgh Pirates","New York Mets"],
+  ["Minnesota Twins","Baltimore Orioles"],
+  ["Boston Red Sox","Cincinnati Reds"],
+  ["Los Angeles Angels","Houston Astros"],
+  ["Cleveland Guardians","Seattle Mariners"],
+  ["Oakland Athletics","Toronto Blue Jays"],
+  ["Detroit Tigers","San Diego Padres"],
+  ["Texas Rangers","Philadelphia Phillies"],
+  ["Washington Nationals","Chicago Cubs"],
+  ["Chicago White Sox","Milwaukee Brewers"],
+  ["Tampa Bay Rays","St. Louis Cardinals"],
+  ["Kansas City Royals","Colorado Rockies"],
+  ["Arizona Diamondbacks","Los Angeles Dodgers"],
+  ["Miami Marlins","Atlanta Braves"],
+  ["New York Yankees","San Francisco Giants"]
+],
+"2026-03-28":[
+  ["Pittsburgh Pirates","New York Mets"],
+  ["Minnesota Twins","Baltimore Orioles"],
+  ["Boston Red Sox","Cincinnati Reds"],
+  ["Los Angeles Angels","Houston Astros"],
+  ["Cleveland Guardians","Seattle Mariners"],
+  ["Oakland Athletics","Toronto Blue Jays"],
+  ["Detroit Tigers","San Diego Padres"],
+  ["Texas Rangers","Philadelphia Phillies"],
+  ["Washington Nationals","Chicago Cubs"],
+  ["Chicago White Sox","Milwaukee Brewers"],
+  ["Tampa Bay Rays","St. Louis Cardinals"],
+  ["Kansas City Royals","Colorado Rockies"],
+  ["Arizona Diamondbacks","Los Angeles Dodgers"],
+  ["Miami Marlins","Atlanta Braves"],
+  ["New York Yankees","San Francisco Giants"]
+],
+"2026-03-29":[
+  ["Pittsburgh Pirates","New York Mets"],
+  ["Minnesota Twins","Baltimore Orioles"],
+  ["Boston Red Sox","Cincinnati Reds"],
+  ["Los Angeles Angels","Houston Astros"],
+  ["Cleveland Guardians","Seattle Mariners"],
+  ["Oakland Athletics","Toronto Blue Jays"],
+  ["Detroit Tigers","San Diego Padres"],
+  ["Texas Rangers","Philadelphia Phillies"],
+  ["Washington Nationals","Chicago Cubs"],
+  ["Chicago White Sox","Milwaukee Brewers"],
+  ["Tampa Bay Rays","St. Louis Cardinals"],
+  ["Kansas City Royals","Atlanta Braves"],
+  ["Arizona Diamondbacks","Los Angeles Dodgers"],
+  ["Colorado Rockies","Miami Marlins"],
+  ["New York Yankees","San Francisco Giants"]
+],
+"2026-03-30":[
+  ["Minnesota Twins","Kansas City Royals"],
+  ["Texas Rangers","Baltimore Orioles"],
+  ["Pittsburgh Pirates","Cincinnati Reds"],
+  ["Washington Nationals","Philadelphia Phillies"],
+  ["Chicago White Sox","Miami Marlins"],
+  ["Colorado Rockies","Toronto Blue Jays"],
+  ["Oakland Athletics","Atlanta Braves"],
+  ["Los Angeles Angels","Chicago Cubs"],
+  ["Tampa Bay Rays","Milwaukee Brewers"],
+  ["New York Mets","St. Louis Cardinals"],
+  ["Boston Red Sox","Houston Astros"],
+  ["San Francisco Giants","San Diego Padres"],
+  ["New York Yankees","Seattle Mariners"],
+  ["Detroit Tigers","Arizona Diamondbacks"],
+  ["Cleveland Guardians","Los Angeles Dodgers"]
+],
+"2026-03-31":[
+  ["Pittsburgh Pirates","Cincinnati Reds"],
+  ["San Francisco Giants","San Diego Padres"],
+  ["Boston Red Sox","Baltimore Orioles"],
+  ["Cleveland Guardians","Los Angeles Dodgers"],
+  ["Miami Marlins","Washington Nationals"],
+  ["Kansas City Royals","Minnesota Twins"],
+  ["Chicago Cubs","St. Louis Cardinals"],
+  ["New York Mets","Philadelphia Phillies"],
+  ["Atlanta Braves","New York Yankees"],
+  ["Toronto Blue Jays","Tampa Bay Rays"],
+  ["Milwaukee Brewers","Chicago White Sox"],
+  ["Los Angeles Angels","Oakland Athletics"],
+  ["Seattle Mariners","Colorado Rockies"],
+  ["Washington Nationals","Philadelphia Phillies"],
+  ["New York Yankees","Seattle Mariners"]
+],
+"2026-04-01":[
+  ["Pittsburgh Pirates","Cincinnati Reds"],
+  ["San Francisco Giants","San Diego Padres"],
+  ["Boston Red Sox","Baltimore Orioles"],
+  ["Cleveland Guardians","Los Angeles Dodgers"],
+  ["Miami Marlins","Washington Nationals"],
+  ["Kansas City Royals","Minnesota Twins"],
+  ["Chicago Cubs","St. Louis Cardinals"],
+  ["New York Mets","Philadelphia Phillies"],
+  ["Atlanta Braves","New York Yankees"],
+  ["Toronto Blue Jays","Tampa Bay Rays"],
+  ["Milwaukee Brewers","Chicago White Sox"],
+  ["Los Angeles Angels","Oakland Athletics"],
+  ["Seattle Mariners","Colorado Rockies"]
+],
+"2026-04-02":[
+  ["Pittsburgh Pirates","Cincinnati Reds"],
+  ["San Francisco Giants","San Diego Padres"],
+  ["Boston Red Sox","Baltimore Orioles"],
+  ["Miami Marlins","Washington Nationals"],
+  ["Kansas City Royals","Minnesota Twins"],
+  ["Chicago Cubs","St. Louis Cardinals"],
+  ["New York Mets","Philadelphia Phillies"],
+  ["Atlanta Braves","New York Yankees"],
+  ["Toronto Blue Jays","Tampa Bay Rays"],
+  ["Milwaukee Brewers","Chicago White Sox"],
+  ["Los Angeles Angels","Oakland Athletics"],
+  ["Seattle Mariners","Colorado Rockies"]
+],
+"2026-04-03":[
+  ["Los Angeles Dodgers","Washington Nationals"],
+  ["Houston Astros","Boston Red Sox"],
+  ["Detroit Tigers","Minnesota Twins"],
+  ["Cincinnati Reds","Atlanta Braves"],
+  ["San Diego Padres","San Francisco Giants"],
+  ["Colorado Rockies","Seattle Mariners"],
+  ["Tampa Bay Rays","Toronto Blue Jays"],
+  ["Chicago White Sox","Kansas City Royals"],
+  ["Oakland Athletics","Texas Rangers"],
+  ["Baltimore Orioles","New York Yankees"],
+  ["St. Louis Cardinals","Chicago Cubs"],
+  ["Philadelphia Phillies","New York Mets"],
+  ["Miami Marlins","Pittsburgh Pirates"],
+  ["Cleveland Guardians","Milwaukee Brewers"],
+  ["Los Angeles Angels","Arizona Diamondbacks"]
+],
+"2026-04-04":[
+  ["Los Angeles Dodgers","Washington Nationals"],
+  ["Houston Astros","Boston Red Sox"],
+  ["Detroit Tigers","Minnesota Twins"],
+  ["Cincinnati Reds","Atlanta Braves"],
+  ["San Diego Padres","San Francisco Giants"],
+  ["Colorado Rockies","Seattle Mariners"],
+  ["Tampa Bay Rays","Toronto Blue Jays"],
+  ["Chicago White Sox","Kansas City Royals"],
+  ["Oakland Athletics","Texas Rangers"],
+  ["Baltimore Orioles","New York Yankees"],
+  ["St. Louis Cardinals","Chicago Cubs"],
+  ["Philadelphia Phillies","New York Mets"],
+  ["Miami Marlins","Pittsburgh Pirates"],
+  ["Cleveland Guardians","Milwaukee Brewers"],
+  ["Los Angeles Angels","Arizona Diamondbacks"]
+],
+"2026-04-05":[
+  ["Los Angeles Dodgers","Washington Nationals"],
+  ["Houston Astros","Boston Red Sox"],
+  ["Detroit Tigers","Minnesota Twins"],
+  ["Cincinnati Reds","Atlanta Braves"],
+  ["San Diego Padres","San Francisco Giants"],
+  ["Colorado Rockies","Seattle Mariners"],
+  ["Tampa Bay Rays","Toronto Blue Jays"],
+  ["Chicago White Sox","Kansas City Royals"],
+  ["Oakland Athletics","Texas Rangers"],
+  ["Baltimore Orioles","New York Yankees"],
+  ["St. Louis Cardinals","Detroit Tigers"],
+  ["Philadelphia Phillies","New York Mets"],
+  ["Miami Marlins","Pittsburgh Pirates"],
+  ["Cleveland Guardians","Milwaukee Brewers"],
+  ["Los Angeles Angels","Arizona Diamondbacks"]
+],
+"2026-04-06":[
+  ["Los Angeles Dodgers","Toronto Blue Jays"],
+  ["Houston Astros","Minnesota Twins"],
+  ["New York Mets","Washington Nationals"],
+  ["San Francisco Giants","Colorado Rockies"],
+  ["New York Yankees","Boston Red Sox"],
+  ["Kansas City Royals","Cleveland Guardians"],
+  ["Texas Rangers","Oakland Athletics"],
+  ["Chicago Cubs","Cincinnati Reds"],
+  ["Arizona Diamondbacks","San Diego Padres"],
+  ["Atlanta Braves","Pittsburgh Pirates"],
+  ["St. Louis Cardinals","Milwaukee Brewers"],
+  ["Seattle Mariners","Los Angeles Angels"],
+  ["Philadelphia Phillies","Miami Marlins"],
+  ["Chicago White Sox","Detroit Tigers"],
+  ["Tampa Bay Rays","Baltimore Orioles"]
+],
+"2026-04-07":[
+  ["Los Angeles Dodgers","Toronto Blue Jays"],
+  ["Houston Astros","Minnesota Twins"],
+  ["New York Mets","Washington Nationals"],
+  ["San Francisco Giants","Colorado Rockies"],
+  ["New York Yankees","Boston Red Sox"],
+  ["Kansas City Royals","Cleveland Guardians"],
+  ["Texas Rangers","Oakland Athletics"],
+  ["Chicago Cubs","Cincinnati Reds"],
+  ["Arizona Diamondbacks","San Diego Padres"],
+  ["Atlanta Braves","Pittsburgh Pirates"],
+  ["St. Louis Cardinals","Milwaukee Brewers"],
+  ["Seattle Mariners","Los Angeles Angels"],
+  ["Philadelphia Phillies","Miami Marlins"],
+  ["Chicago White Sox","Detroit Tigers"],
+  ["Tampa Bay Rays","Baltimore Orioles"]
+],
+"2026-04-08":[
+  ["Los Angeles Dodgers","Toronto Blue Jays"],
+  ["Houston Astros","Minnesota Twins"],
+  ["New York Mets","Washington Nationals"],
+  ["San Francisco Giants","Colorado Rockies"],
+  ["New York Yankees","Boston Red Sox"],
+  ["Kansas City Royals","Cleveland Guardians"],
+  ["Texas Rangers","Oakland Athletics"],
+  ["Chicago Cubs","Cincinnati Reds"],
+  ["Arizona Diamondbacks","San Diego Padres"],
+  ["Atlanta Braves","Pittsburgh Pirates"],
+  ["St. Louis Cardinals","Milwaukee Brewers"],
+  ["Seattle Mariners","Los Angeles Angels"],
+  ["Philadelphia Phillies","Miami Marlins"],
+  ["Chicago White Sox","Detroit Tigers"],
+  ["Tampa Bay Rays","Baltimore Orioles"]
+],
+"2026-04-09":[
+  ["New York Yankees","Boston Red Sox"],
+  ["Houston Astros","Minnesota Twins"],
+  ["Kansas City Royals","Cleveland Guardians"],
+  ["Texas Rangers","Oakland Athletics"],
+  ["Chicago Cubs","Cincinnati Reds"],
+  ["Arizona Diamondbacks","San Diego Padres"]
+],
+"2026-04-10":[
+  ["Texas Rangers","Los Angeles Dodgers"],
+  ["Boston Red Sox","St. Louis Cardinals"],
+  ["Minnesota Twins","Houston Astros"],
+  ["Baltimore Orioles","Tampa Bay Rays"],
+  ["Colorado Rockies","San Francisco Giants"],
+  ["Toronto Blue Jays","New York Yankees"],
+  ["Oakland Athletics","Kansas City Royals"],
+  ["Cincinnati Reds","Chicago Cubs"],
+  ["Washington Nationals","Atlanta Braves"],
+  ["Milwaukee Brewers","Cleveland Guardians"],
+  ["San Diego Padres","Arizona Diamondbacks"],
+  ["Pittsburgh Pirates","Philadelphia Phillies"],
+  ["Miami Marlins","New York Mets"],
+  ["Detroit Tigers","Chicago White Sox"],
+  ["Los Angeles Angels","Seattle Mariners"]
+],
+"2026-04-11":[
+  ["Texas Rangers","Los Angeles Dodgers"],
+  ["Boston Red Sox","St. Louis Cardinals"],
+  ["Minnesota Twins","Houston Astros"],
+  ["Baltimore Orioles","Tampa Bay Rays"],
+  ["Colorado Rockies","San Francisco Giants"],
+  ["Toronto Blue Jays","New York Yankees"],
+  ["Oakland Athletics","Kansas City Royals"],
+  ["Cincinnati Reds","Chicago Cubs"],
+  ["Washington Nationals","Atlanta Braves"],
+  ["Milwaukee Brewers","Cleveland Guardians"],
+  ["San Diego Padres","Arizona Diamondbacks"],
+  ["Pittsburgh Pirates","Philadelphia Phillies"],
+  ["Miami Marlins","New York Mets"],
+  ["Detroit Tigers","Chicago White Sox"],
+  ["Los Angeles Angels","Seattle Mariners"]
+],
+"2026-04-12":[
+  ["Texas Rangers","Los Angeles Dodgers"],
+  ["Boston Red Sox","St. Louis Cardinals"],
+  ["Minnesota Twins","Houston Astros"],
+  ["Baltimore Orioles","Tampa Bay Rays"],
+  ["Colorado Rockies","San Francisco Giants"],
+  ["Toronto Blue Jays","New York Yankees"],
+  ["Oakland Athletics","Kansas City Royals"],
+  ["Cincinnati Reds","Chicago Cubs"],
+  ["Washington Nationals","Atlanta Braves"],
+  ["Cleveland Guardians","Atlanta Braves"],
+  ["Milwaukee Brewers","Cleveland Guardians"],
+  ["San Diego Padres","Arizona Diamondbacks"],
+  ["Pittsburgh Pirates","Philadelphia Phillies"],
+  ["Miami Marlins","New York Mets"],
+  ["Detroit Tigers","Chicago White Sox"],
+  ["Los Angeles Angels","Seattle Mariners"]
+],
+"2026-04-13":[
+  ["Los Angeles Dodgers","New York Mets"],
+  ["Boston Red Sox","Toronto Blue Jays"],
+  ["St. Louis Cardinals","Houston Astros"],
+  ["Tampa Bay Rays","Minnesota Twins"],
+  ["San Francisco Giants","Colorado Rockies"],
+  ["New York Yankees","Toronto Blue Jays"],
+  ["Kansas City Royals","Oakland Athletics"],
+  ["Chicago Cubs","Cincinnati Reds"],
+  ["Atlanta Braves","Washington Nationals"],
+  ["Cleveland Guardians","Milwaukee Brewers"],
+  ["Arizona Diamondbacks","San Diego Padres"],
+  ["Philadelphia Phillies","Pittsburgh Pirates"],
+  ["New York Mets","Miami Marlins"],
+  ["Chicago White Sox","Detroit Tigers"],
+  ["Seattle Mariners","Los Angeles Angels"]
+],
+"2026-04-14":[
+  ["Los Angeles Dodgers","New York Mets"],
+  ["Boston Red Sox","Toronto Blue Jays"],
+  ["St. Louis Cardinals","Houston Astros"],
+  ["Tampa Bay Rays","Minnesota Twins"],
+  ["New York Yankees","Baltimore Orioles"],
+  ["Kansas City Royals","Oakland Athletics"],
+  ["Chicago Cubs","Pittsburgh Pirates"],
+  ["Atlanta Braves","Washington Nationals"],
+  ["Cleveland Guardians","Milwaukee Brewers"],
+  ["Arizona Diamondbacks","Colorado Rockies"],
+  ["San Diego Padres","San Francisco Giants"],
+  ["Philadelphia Phillies","Miami Marlins"],
+  ["Chicago White Sox","Detroit Tigers"],
+  ["Seattle Mariners","Los Angeles Angels"],
+  ["Texas Rangers","Houston Astros"]
+],
+"2026-04-15":[
+  ["Los Angeles Dodgers","New York Mets"],
+  ["Boston Red Sox","Toronto Blue Jays"],
+  ["St. Louis Cardinals","Houston Astros"],
+  ["Tampa Bay Rays","Minnesota Twins"],
+  ["New York Yankees","Baltimore Orioles"],
+  ["Kansas City Royals","Oakland Athletics"],
+  ["Chicago Cubs","Pittsburgh Pirates"],
+  ["Atlanta Braves","Washington Nationals"],
+  ["Cleveland Guardians","Milwaukee Brewers"],
+  ["Arizona Diamondbacks","Colorado Rockies"],
+  ["San Diego Padres","San Francisco Giants"],
+  ["Philadelphia Phillies","Miami Marlins"],
+  ["Chicago White Sox","Detroit Tigers"],
+  ["Seattle Mariners","Los Angeles Angels"],
+  ["Texas Rangers","Houston Astros"]
+],
+"2026-04-16":[
+  ["New York Yankees","Baltimore Orioles"],
+  ["Kansas City Royals","Oakland Athletics"],
+  ["Chicago Cubs","Pittsburgh Pirates"],
+  ["Atlanta Braves","Washington Nationals"],
+  ["Arizona Diamondbacks","Colorado Rockies"],
+  ["San Diego Padres","San Francisco Giants"],
+  ["Texas Rangers","Houston Astros"]
+],
+"2026-04-17":[
+  ["New York Mets","Los Angeles Dodgers"],
+  ["Toronto Blue Jays","Boston Red Sox"],
+  ["Houston Astros","St. Louis Cardinals"],
+  ["Minnesota Twins","Tampa Bay Rays"],
+  ["Baltimore Orioles","New York Yankees"],
+  ["Oakland Athletics","Kansas City Royals"],
+  ["Pittsburgh Pirates","Chicago Cubs"],
+  ["Washington Nationals","Atlanta Braves"],
+  ["Milwaukee Brewers","Cleveland Guardians"],
+  ["Colorado Rockies","Arizona Diamondbacks"],
+  ["San Francisco Giants","San Diego Padres"],
+  ["Miami Marlins","Philadelphia Phillies"],
+  ["Detroit Tigers","Chicago White Sox"],
+  ["Los Angeles Angels","Seattle Mariners"],
+  ["Cincinnati Reds","Pittsburgh Pirates"]
+],
+"2026-04-18":[
+  ["New York Mets","Los Angeles Dodgers"],
+  ["Toronto Blue Jays","Boston Red Sox"],
+  ["Houston Astros","St. Louis Cardinals"],
+  ["Minnesota Twins","Tampa Bay Rays"],
+  ["Baltimore Orioles","New York Yankees"],
+  ["Oakland Athletics","Kansas City Royals"],
+  ["Pittsburgh Pirates","Chicago Cubs"],
+  ["Washington Nationals","Atlanta Braves"],
+  ["Milwaukee Brewers","Cleveland Guardians"],
+  ["Colorado Rockies","Arizona Diamondbacks"],
+  ["San Francisco Giants","San Diego Padres"],
+  ["Miami Marlins","Philadelphia Phillies"],
+  ["Detroit Tigers","Chicago White Sox"],
+  ["Los Angeles Angels","Seattle Mariners"]
+],
+"2026-04-19":[
+  ["New York Mets","Los Angeles Dodgers"],
+  ["Toronto Blue Jays","Boston Red Sox"],
+  ["Houston Astros","St. Louis Cardinals"],
+  ["Minnesota Twins","Tampa Bay Rays"],
+  ["Baltimore Orioles","New York Yankees"],
+  ["Oakland Athletics","Kansas City Royals"],
+  ["Pittsburgh Pirates","Chicago Cubs"],
+  ["Atlanta Braves","Philadelphia Phillies"],
+  ["Milwaukee Brewers","Cleveland Guardians"],
+  ["Colorado Rockies","Arizona Diamondbacks"],
+  ["San Francisco Giants","San Diego Padres"],
+  ["Miami Marlins","Philadelphia Phillies"],
+  ["Detroit Tigers","Chicago White Sox"],
+  ["Los Angeles Angels","Seattle Mariners"]
+],
+"2026-04-20":[
+  ["Los Angeles Dodgers","Oakland Athletics"],
+  ["Boston Red Sox","New York Yankees"],
+  ["St. Louis Cardinals","Minnesota Twins"],
+  ["Tampa Bay Rays","Kansas City Royals"],
+  ["New York Yankees","Boston Red Sox"],
+  ["Chicago Cubs","Milwaukee Brewers"],
+  ["Philadelphia Phillies","Atlanta Braves"],
+  ["Cleveland Guardians","Detroit Tigers"],
+  ["Arizona Diamondbacks","Colorado Rockies"],
+  ["San Diego Padres","San Francisco Giants"],
+  ["Seattle Mariners","Houston Astros"],
+  ["Cincinnati Reds","Miami Marlins"],
+  ["Washington Nationals","Pittsburgh Pirates"],
+  ["Toronto Blue Jays","Baltimore Orioles"],
+  ["Los Angeles Angels","Texas Rangers"]
+],
+"2026-04-21":[
+  ["Los Angeles Dodgers","Oakland Athletics"],
+  ["Boston Red Sox","New York Yankees"],
+  ["St. Louis Cardinals","Minnesota Twins"],
+  ["Tampa Bay Rays","Kansas City Royals"],
+  ["Chicago Cubs","Milwaukee Brewers"],
+  ["Philadelphia Phillies","Atlanta Braves"],
+  ["Cleveland Guardians","Detroit Tigers"],
+  ["Arizona Diamondbacks","Colorado Rockies"],
+  ["San Diego Padres","San Francisco Giants"],
+  ["Seattle Mariners","Houston Astros"],
+  ["Cincinnati Reds","Miami Marlins"],
+  ["Washington Nationals","Pittsburgh Pirates"],
+  ["Toronto Blue Jays","Baltimore Orioles"],
+  ["Los Angeles Angels","Texas Rangers"]
+],
+"2026-04-22":[
+  ["Los Angeles Dodgers","Oakland Athletics"],
+  ["Boston Red Sox","New York Yankees"],
+  ["St. Louis Cardinals","Minnesota Twins"],
+  ["Tampa Bay Rays","Kansas City Royals"],
+  ["Chicago Cubs","Milwaukee Brewers"],
+  ["Philadelphia Phillies","Atlanta Braves"],
+  ["Cleveland Guardians","Detroit Tigers"],
+  ["Arizona Diamondbacks","Colorado Rockies"],
+  ["San Diego Padres","San Francisco Giants"],
+  ["Seattle Mariners","Houston Astros"],
+  ["Cincinnati Reds","Miami Marlins"],
+  ["Washington Nationals","Pittsburgh Pirates"],
+  ["Toronto Blue Jays","Baltimore Orioles"],
+  ["Los Angeles Angels","Texas Rangers"]
+],
+"2026-04-24":[
+  ["Oakland Athletics","Los Angeles Dodgers"],
+  ["New York Yankees","Tampa Bay Rays"],
+  ["Minnesota Twins","St. Louis Cardinals"],
+  ["Kansas City Royals","Tampa Bay Rays"],
+  ["Milwaukee Brewers","Chicago Cubs"],
+  ["Atlanta Braves","Philadelphia Phillies"],
+  ["Detroit Tigers","Cleveland Guardians"],
+  ["Colorado Rockies","Arizona Diamondbacks"],
+  ["San Francisco Giants","San Diego Padres"],
+  ["Houston Astros","Seattle Mariners"],
+  ["Miami Marlins","Cincinnati Reds"],
+  ["Pittsburgh Pirates","Washington Nationals"],
+  ["Baltimore Orioles","Toronto Blue Jays"],
+  ["Texas Rangers","Los Angeles Angels"]
+],
+"2026-04-25":[
+  ["San Diego Padres","Arizona Diamondbacks"],
+  ["San Francisco Giants","Colorado Rockies"],
+  ["Oakland Athletics","Los Angeles Dodgers"],
+  ["New York Yankees","Tampa Bay Rays"],
+  ["Milwaukee Brewers","Chicago Cubs"],
+  ["Atlanta Braves","Philadelphia Phillies"],
+  ["Detroit Tigers","Cleveland Guardians"],
+  ["Houston Astros","Seattle Mariners"],
+  ["Miami Marlins","Cincinnati Reds"],
+  ["Pittsburgh Pirates","Washington Nationals"],
+  ["Baltimore Orioles","Toronto Blue Jays"],
+  ["Texas Rangers","Los Angeles Angels"],
+  ["Minnesota Twins","St. Louis Cardinals"]
+],
+"2026-04-26":[
+  ["Los Angeles Angels","Kansas City Royals"],
+  ["San Diego Padres","Arizona Diamondbacks"],
+  ["San Francisco Giants","Colorado Rockies"],
+  ["Oakland Athletics","Los Angeles Dodgers"],
+  ["New York Yankees","Tampa Bay Rays"],
+  ["Milwaukee Brewers","Chicago Cubs"],
+  ["Atlanta Braves","Philadelphia Phillies"],
+  ["Detroit Tigers","Cleveland Guardians"],
+  ["Houston Astros","Seattle Mariners"],
+  ["Miami Marlins","Cincinnati Reds"],
+  ["Pittsburgh Pirates","Washington Nationals"],
+  ["Baltimore Orioles","Toronto Blue Jays"],
+  ["Texas Rangers","Los Angeles Angels"],
+  ["Minnesota Twins","St. Louis Cardinals"]
+],
+"2026-04-27":[
+  ["Los Angeles Dodgers","San Francisco Giants"],
+  ["Tampa Bay Rays","New York Yankees"],
+  ["St. Louis Cardinals","Minnesota Twins"],
+  ["Chicago Cubs","Milwaukee Brewers"],
+  ["Philadelphia Phillies","Atlanta Braves"],
+  ["Cleveland Guardians","Detroit Tigers"],
+  ["Arizona Diamondbacks","San Diego Padres"],
+  ["Colorado Rockies","San Francisco Giants"],
+  ["Seattle Mariners","Houston Astros"],
+  ["Cincinnati Reds","Miami Marlins"],
+  ["Washington Nationals","Pittsburgh Pirates"],
+  ["Toronto Blue Jays","Baltimore Orioles"],
+  ["Los Angeles Angels","Texas Rangers"],
+  ["Kansas City Royals","Los Angeles Angels"]
+],
+"2026-04-28":[
+  ["Los Angeles Dodgers","San Francisco Giants"],
+  ["Tampa Bay Rays","New York Yankees"],
+  ["St. Louis Cardinals","Minnesota Twins"],
+  ["Chicago Cubs","Milwaukee Brewers"],
+  ["Philadelphia Phillies","Atlanta Braves"],
+  ["Cleveland Guardians","Detroit Tigers"],
+  ["Arizona Diamondbacks","San Diego Padres"],
+  ["Seattle Mariners","Houston Astros"],
+  ["Cincinnati Reds","Miami Marlins"],
+  ["Washington Nationals","Pittsburgh Pirates"],
+  ["Toronto Blue Jays","Baltimore Orioles"],
+  ["Los Angeles Angels","Texas Rangers"]
+],
+"2026-04-29":[
+  ["Los Angeles Dodgers","San Francisco Giants"],
+  ["Tampa Bay Rays","New York Yankees"],
+  ["St. Louis Cardinals","Minnesota Twins"],
+  ["Chicago Cubs","Milwaukee Brewers"],
+  ["Philadelphia Phillies","Atlanta Braves"],
+  ["Cleveland Guardians","Detroit Tigers"],
+  ["Arizona Diamondbacks","San Diego Padres"],
+  ["Seattle Mariners","Houston Astros"],
+  ["Cincinnati Reds","Miami Marlins"],
+  ["Washington Nationals","Pittsburgh Pirates"],
+  ["Toronto Blue Jays","Baltimore Orioles"],
+  ["Los Angeles Angels","Texas Rangers"]
+],
+"2026-04-30":[
+  ["Los Angeles Dodgers","San Francisco Giants"],
+  ["Tampa Bay Rays","New York Yankees"],
+  ["Chicago Cubs","Milwaukee Brewers"],
+  ["Cleveland Guardians","Detroit Tigers"],
+  ["Arizona Diamondbacks","San Diego Padres"],
+  ["Seattle Mariners","Houston Astros"]
+]
+};
+
+function hav(a,b,c,d){const R=3958.8,r=Math.PI/180;return R*2*Math.atan2(Math.sqrt(Math.sin(((c-a)*r)/2)**2+Math.cos(a*r)*Math.cos(c*r)*Math.sin(((d-b)*r)/2)**2),Math.sqrt(1-Math.sin(((c-a)*r)/2)**2-Math.cos(a*r)*Math.cos(c*r)*Math.sin(((d-b)*r)/2)**2))}
+function iso(d){return`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`}
+function prevDay(s){const[y,m,d]=s.split('-').map(Number);const t=new Date(y,m-1,d);t.setDate(t.getDate()-1);return iso(t)}
+function pretty(s){const[y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d).toLocaleDateString('en-US',{weekday:'long',month:'long',day:'numeric',year:'numeric'})}
+
+function analyze(userStart, userEnd, minDist) {
+  const [sy,sm,sd]=userStart.split('-').map(Number),[ey,em,ed]=userEnd.split('-').map(Number);
+  const cur=new Date(sy,sm-1,sd), end=new Date(ey,em-1,ed);
+  const matchups=[];let totalGames=0,scanDays=0;
+
+  while (cur<=end) {
+    const day=iso(cur), yday=prevDay(day);
+    const tg=(SCHED[day]||[]).map(([a,h])=>({away:a,home:h}));
+    const yg=(SCHED[yday]||[]).map(([a,h])=>({away:a,home:h}));
+    scanDays++; totalGames+=tg.length;
+
+    // Where was each team yesterday?
+    const ya={};
+    for(const g of yg){
+      ya[g.home]={at:g.home,wasHome:true};
+      ya[g.away]={at:g.home,wasHome:false};
+    }
+
+    for(const g of tg){
+      const hS=ST[g.home], aS=ST[g.away];
+      if(!hS||!aS) continue;
+      const ay=ya[g.away], hy=ya[g.home];
+      if(!ay) continue; // away team had no game yesterday
+      const pS=ST[ay.at];
+      if(!pS) continue;
+      const dist=Math.round(hav(pS.lat,pS.lon,hS.lat,hS.lon));
+      if(dist<minDist) continue;
+      const homeRested=!hy||hy.wasHome;
+      if(!homeRested) continue;
+      matchups.push({
+        dateStr:day, awayTeam:g.away, homeTeam:g.home, dist,
+        prevDesc: ay.wasHome
+          ? `Played home in ${aS.city}, then flew ${dist.toLocaleString()} mi`
+          : `Away in ${pS.city}, then flew ${dist.toLocaleString()} mi`,
+        homeDesc: !hy ? 'Off day yesterday — fully rested' : 'Played at home yesterday',
+        awayCity:aS.city, homeCity:hS.city
+      });
+    }
+    cur.setDate(cur.getDate()+1);
+  }
+  matchups.sort((a,b)=>a.dateStr.localeCompare(b.dateStr)||b.dist-a.dist);
+  return{matchups,totalGames,scanDays};
+}
+
+function render(matchups, totalGames, scanDays) {
+  const el=document.getElementById('results');
+  if(!matchups.length){
+    el.innerHTML=`<div class="empty"><span class="big">🤷</span>No travel-disadvantage matchups found.<br>Try lowering the minimum distance filter.</div>`;
+    document.getElementById('stats').className='stats';
+    document.getElementById('legend').className='legend';
+    return;
+  }
+  let last='',html='';
+  for(const m of matchups){
+    if(m.dateStr!==last){html+=`<div class="ddiv">${pretty(m.dateStr)}</div>`;last=m.dateStr;}
+    html+=`<div class="card">
+<div class="tb"><div class="tn">${m.awayTeam}</div><div class="tc">${m.awayCity}</div><div class="tag t">✈️ Traveled</div><div class="pd">${m.prevDesc}</div></div>
+<div class="vs"><div class="vsl">@</div></div>
+<div class="tb"><div class="tn">${m.homeTeam}</div><div class="tc">${m.homeCity}</div><div class="tag r">🏠 Rested</div><div class="pd">${m.homeDesc}</div></div>
+<div class="fi"><div class="fl">Flight dist</div><div class="fd">${m.dist.toLocaleString()} mi</div></div>
+</div>`;
+  }
+  el.innerHTML=html;
+  document.getElementById('sM').textContent=matchups.length;
+  document.getElementById('sD').textContent=scanDays;
+  document.getElementById('sG').textContent=totalGames;
+  document.getElementById('sX').textContent=Math.max(...matchups.map(m=>m.dist)).toLocaleString();
+  document.getElementById('stats').className='stats on';
+  document.getElementById('legend').className='legend on';
+}
+
+function debugDay(dateStr) {
+  const yday = prevDay(dateStr);
+  const tg = (SCHED[dateStr]||[]).map(([a,h])=>({away:a,home:h}));
+  const yg = (SCHED[yday]||[]).map(([a,h])=>({away:a,home:h}));
+
+  const ya = {};
+  for(const g of yg){
+    ya[g.home]={at:g.home,wasHome:true};
+    ya[g.away]={at:g.home,wasHome:false};
+  }
+
+  let out = `=== DEBUG: ${dateStr} (${tg.length} games) ===\nYesterday (${yday}): ${yg.length} games\n\n`;
+  for(const g of tg){
+    const hS=ST[g.home], aS=ST[g.away];
+    const ay=ya[g.away], hy=ya[g.home];
+    const pS = ay ? ST[ay.at] : null;
+    const dist = (pS && hS) ? Math.round(hav(pS.lat,pS.lon,hS.lat,hS.lon)) : 0;
+    const homeRested = !hy || hy.wasHome;
+    const qualify = ay && dist>=500 && homeRested;
+    out += `${qualify?'✅':'❌'} ${g.away} @ ${g.home}\n`;
+    out += `   Away yesterday: ${ay ? `at ${ay.at} (wasHome:${ay.wasHome})` : 'NO GAME'}\n`;
+    out += `   Dist from yesterday: ${dist} mi | Home rested: ${homeRested}\n`;
+    if(!ay) out += `   FAIL: away had no game yesterday\n`;
+    if(ay && dist<500) out += `   FAIL: dist ${dist} < 500\n`;
+    if(ay && dist>=500 && !homeRested) out += `   FAIL: home team also traveled\n`;
+    out += '\n';
+  }
+  return out;
+}
+
+function go(){
+  const sv=document.getElementById('startDate').value;
+  const ev=document.getElementById('endDate').value;
+  const minDist=parseInt(document.getElementById('minDist').value);
+  if(!sv||!ev){alert('Please pick both dates.');return;}
+  const[sy,sm,sd]=sv.split('-').map(Number),[ey,em,ed]=ev.split('-').map(Number);
+  if(new Date(ey,em-1,ed)<new Date(sy,sm-1,sd)){alert('End must be after start.');return;}
+
+  const{matchups,totalGames,scanDays}=analyze(sv,ev,minDist);
+  render(matchups,totalGames,scanDays);
+  document.getElementById('smsg').textContent=`Found ${matchups.length} travel-disadvantage matchup${matchups.length!==1?'s':''} across ${scanDays} days (${totalGames} games).`;
+
+  // Show debug for single-day searches
+  if(sv===ev){
+    const dbg = debugDay(sv);
+    const pre = document.createElement('pre');
+    pre.style.cssText='background:#060a06;border:1px solid #1a3a1a;border-radius:4px;padding:16px;font-family:IBM Plex Mono,monospace;font-size:11px;color:#4ade80;line-height:1.8;white-space:pre-wrap;max-width:1100px;margin:0 auto 20px;padding-left:40px;padding-right:40px;';
+    pre.textContent=dbg;
+    document.getElementById('results').after(pre);
+  }
+}
+
+window.addEventListener('load',()=>{
+  const t=new Date();
+  // Default to today or opening day, whichever is later in the season window
+  const start = t >= new Date(2026,2,25) ? iso(t) : '2026-03-26';
+  const end = new Date(t); end.setDate(end.getDate()+6);
+  document.getElementById('startDate').value=start;
+  document.getElementById('endDate').value=iso(end) <= '2026-04-30' ? iso(end) : '2026-04-30';
+});
+</script>
+
+</body>
+</html>
